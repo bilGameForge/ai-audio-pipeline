@@ -1,11 +1,11 @@
 # Checkpoint — ai-audio-pipeline Implementation Complete
 
-**Timestamp:** 2026-12-11  
+**Timestamp:** 2026-12-12  
 **Plan:** [`docs/plans/01-ai-audio-pipeline-plan.md`](plans/01-ai-audio-pipeline-plan.md)  
 **Source Spec:** [`spec/01-build-spec.md`](../spec/01-build-spec.md)
 
 ## Status
-All 7 tasks (Waves 0–4) are implemented and verified green across all 8 test tiers (`smoke`, `unit`, `integration`, `system`, `perf`, `stress`, `torture`, `security`).
+All 7 tasks (Waves 0–4) are implemented, checked off in [`docs/plans/01-ai-audio-pipeline-plan.md`](plans/01-ai-audio-pipeline-plan.md), tracked in Git (`main`), wired into Antigravity's global MCP config, and verified green across all 8 test tiers (`smoke`, `unit`, `integration`, `system`, `perf`, `stress`, `torture`, `security`).
 
 ## Implemented Artifacts
 - **Packaging & Gates:** `pyproject.toml`, `.gitignore`, `README.md`, `scripts/verify.sh`, `.venv` (Python 3.13.7 via `uv`, `mcp==2.3.0`, `google-genai==3.9.0`, `pydantic==2.14.4`).
@@ -17,18 +17,19 @@ All 7 tasks (Waves 0–4) are implemented and verified green across all 8 test t
 - **Surfaces:** `src/ai_audio_pipeline/cli.py` (`ai-audio`), `src/ai_audio_pipeline/mcp_server.py` (`lyria-mcp` using `mcp 2.3.0` `MCPServer`), `lyria_mcp.py`.
 
 ## Verified Gate Outputs
-- `scripts/verify.sh` → `PASS 15/15 17s` (0 failures, 0 skips)
-- `.venv/bin/pytest -q -rs --cov=ai_audio_pipeline --cov-branch --cov-report=term-missing --cov-fail-under=90 tests/` → `116 passed in 10.60s` (`93.02%` total; `95.29%` line, `84.80%` branch)
+- `scripts/verify.sh` → `PASS 15/15` across `lint`, `smoke`, `unit`, `integration`, `system`, `perf`, `stress`, `torture`, `security` (0 failures, 0 skips)
+- `.venv/bin/pytest -q -rs --cov=ai_audio_pipeline --cov-branch --cov-report=term-missing --cov-fail-under=90 tests/` → `116 passed in 13.99s` (`93.02%` total)
 - `.venv/bin/ruff check .` → `All checks passed!`
 - `.venv/bin/mypy src tests` → `Success: no issues found in 36 source files`
-- `read_api_key()` from `~/.config/audio-build/credentials.toml` → `key_loaded: True len: 53`
+- `lyria_mcp.py` stdio MCP handshake → lists all 9 tools (`generate_music`, `stream_realtime_music`, `export_stem_set`, `verify_stem_sync`, `crossfade_loop`, `configure_godot_import`, `ensure_music_bus`, `wire_godot_project`, `export_agent_rules`)
 
-## Notes & Decisions
-- Installed `mcp==2.3.0` exposes `mcp.server.mcpserver.MCPServer` (with async `list_tools()` / `call_tool()`) rather than v1 `FastMCP`.
-- All automated tests run offline deterministically via `FakeLyriaBackend`, `FakeMoodExtractor`, `NullLiveAudioPlayer`/`RecordingLiveAudioPlayer`, and real local `/usr/bin/ffmpeg` for crossfade tests.
-- Credential resolution order: `GEMINI_API_KEY` / `GOOGLE_API_KEY` env vars -> `AI_AUDIO_CREDENTIALS_FILE` -> `$XDG_CONFIG_HOME/audio-build/credentials.toml` -> `~/.config/audio-build/credentials.toml` (`default_credentials_path`, `read_api_key`).
-- Refreshed `swe-skills-2` into workspace (`85` skills incl. `running-agents-in-cvm`), updated `tool-registry.py` (`205` tools indexed), verified `cvm` (`~/src/ai/projects/cvm`, `github.com/bsommers/cvm`) and `build-tooling` (`~/src/tools/build-tooling`, `github.com/bsommers/build-tooling`), and created portable [`AGENTS.md`](../AGENTS.md).
+## Live Smoke Test & MCP Notes
+- **Bug fixed during live smoke test:** `GoogleGenAILyriaBackend.generate_music_bytes` previously set `response_mime_type` (`audio/wav` / `audio/mpeg`) on `GenerateContentConfig`, which Google GenAI rejected with `400 INVALID_ARGUMENT`. Removed `response_mime_type` (keeping `response_modalities=["AUDIO"]`) and added regression assertions in `tests/unit/test_backends.py`.
+- **Live API billing block:** Both `ai-audio generate-music` (`lyria-3.5`) and `ai-audio stream-realtime` (`models/lyria-realtime-exp`) now reach Google GenAI cleanly and fail upstream with `403 PERMISSION_DENIED` / WebSocket `1008` due to Google AI Studio billing account payment/verification status (`https://aistudio.google.com/billing`).
+- **Offline scratch Godot smoke test:** `ai-audio --fake --json export-stems` generated aligned 48 kHz 96,000-frame stems (`drums`, `bass`, `melody`), `.import` files, `default_bus_layout.tres`, and `autoload/audio_manager.gd`.
+- **MCP client wiring:** Added `mcpServers.google-lyria` to `~/.gemini/config/mcp_config.json` pointing `.venv/bin/python` at `lyria_mcp.py`.
+- **Git & Ignore:** Initialized `main` branch (`1247d03`) and ignored local `swe-skills-2` symlink dirs (`.{agents,claude,cursor,grok,opencode,pi}/skills/`).
 
 ## Next Steps
-- Optional: initialize git repository (`git init && git add ...`) when ready to track history.
-- Optional: run a live Google Lyria smoke test with `GEMINI_API_KEY` set against a scratch Godot project.
+- Resolve billing verification at `https://aistudio.google.com/billing`, then re-run live `ai-audio generate-music` against a scratch Godot project.
+- Restart or reload the Antigravity session to pick up the newly registered `google-lyria` MCP server from `~/.gemini/config/mcp_config.json`.

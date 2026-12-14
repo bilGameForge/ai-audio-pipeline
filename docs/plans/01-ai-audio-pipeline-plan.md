@@ -401,51 +401,51 @@ class FFmpegRunner(Protocol):
 ### Task 1: Project Scaffold, `scripts/verify.sh`, Errors, Models & Path Boundary Validator
 **Files:** create `pyproject.toml`, `.gitignore`, `README.md`, `scripts/verify.sh`, `src/ai_audio_pipeline/__init__.py`, `src/ai_audio_pipeline/errors.py`, `src/ai_audio_pipeline/models.py`, `src/ai_audio_pipeline/paths.py`, `tests/smoke/test_cli_and_mcp_boot.py`, `tests/unit/test_validation.py`, `tests/security/test_trust_boundaries.py`  
 **Produces:** Installable package layout, composable `scripts/verify.sh`, all §4.2–4.3 contracts, `validate_identifier`, `resolve_project_path`, `resolve_audio_output_path`.
-- [ ] Write failing tests `TC-06`, `TC-08`, `TC-09`, `TC-10` (path containment & identifier cases), and smoke import test `TC-14` (expected: `ImportError` / missing validation rules).
-- [ ] Implement `pyproject.toml`, `.gitignore`, `scripts/verify.sh` (strict lint + mypy + auto-discovered tiered pytest, no `|| true`), `errors.py`, `models.py`, `paths.py`.
-- [ ] Verify: `scripts/verify.sh --quick` -> all smoke, unit, lint, mypy pass.
+- [x] Write failing tests `TC-06`, `TC-08`, `TC-09`, `TC-10` (path containment & identifier cases), and smoke import test `TC-14` (expected: `ImportError` / missing validation rules).
+- [x] Implement `pyproject.toml`, `.gitignore`, `scripts/verify.sh` (strict lint + mypy + auto-discovered tiered pytest, no `|| true`), `errors.py`, `models.py`, `paths.py`.
+- [x] Verify: `scripts/verify.sh --quick` -> all smoke, unit, lint, mypy pass.
 
 ### Task 2: WAV Inspector, Frame Normalization & `verify_stem_sync`
 **Files:** create `src/ai_audio_pipeline/wav_utils.py`, `tests/unit/test_wav_utils.py`, `tests/torture/test_fault_injection.py` (WAV corruption cases)  
 **Produces:** `pcm_to_wav_bytes`, `inspect_wav`, `normalize_wav_frames`, `verify_stem_sync`, `atomic_write_bytes`.
-- [ ] Write failing tests covering valid 44.1 kHz/48 kHz stereo WAV inspection, corrupt/truncated headers (`BackendResponseError`), 1-frame drift detection (`StemSyncError`), deterministic trim/zero-pad normalization, and atomic write crash safety.
-- [ ] Implement `wav_utils.py` using stdlib `wave` + temp-file `os.replace`.
-- [ ] Verify: `scripts/verify.sh --only unit:test_wav_utils` and `scripts/verify.sh --quick` -> pass.
+- [x] Write failing tests covering valid 44.1 kHz/48 kHz stereo WAV inspection, corrupt/truncated headers (`BackendResponseError`), 1-frame drift detection (`StemSyncError`), deterministic trim/zero-pad normalization, and atomic write crash safety.
+- [x] Implement `wav_utils.py` using stdlib `wave` + temp-file `os.replace`.
+- [x] Verify: `scripts/verify.sh --only unit:test_wav_utils` and `scripts/verify.sh --quick` -> pass.
 
 ### Task 3: Backend Protocols, `FakeLyriaBackend` & `GoogleGenAILyriaBackend`
 **Files:** create `src/ai_audio_pipeline/backends/__init__.py`, `src/ai_audio_pipeline/backends/base.py`, `src/ai_audio_pipeline/backends/fake.py`, `src/ai_audio_pipeline/backends/google_genai.py`, `src/ai_audio_pipeline/backends/mood.py`, `src/ai_audio_pipeline/backends/playback.py`, `tests/unit/test_backends.py`  
 **Produces:** §4.4 protocols, deterministic `FakeLyriaBackend` (44.1 kHz WAV, 48 kHz PCM, MP3 bytes, configurable fault injection per call), `GoogleGenAILyriaBackend` (secret-safe env lookup, bounded timeouts), `NullLiveAudioPlayer` / lazy playback adapter.
-- [ ] Write failing tests covering deterministic audio synthesis, fault injection (timeout, unavailable, corrupt payload), missing API key handling without leaking secrets, and `play_live=True` on headless systems (`AudioPlaybackUnavailableError`).
-- [ ] Implement backend modules.
-- [ ] Verify: `scripts/verify.sh --only unit:test_backends` and `scripts/verify.sh --quick` -> pass.
+- [x] Write failing tests covering deterministic audio synthesis, fault injection (timeout, unavailable, corrupt payload), missing API key handling without leaking secrets, and `play_live=True` on headless systems (`AudioPlaybackUnavailableError`).
+- [x] Implement backend modules.
+- [x] Verify: `scripts/verify.sh --only unit:test_backends` and `scripts/verify.sh --quick` -> pass.
 
 ### Task 4: FFmpeg Seamless Loop-Point Crossfader (`audio_fx.py`)
 **Files:** create `src/ai_audio_pipeline/audio_fx.py`, `tests/integration/test_crossfade.py`  
 **Produces:** `SubprocessFFmpegRunner`, `crossfade_wav_loop(input_path, output_path, crossfade_ms, target_duration_seconds, runner)` enforcing `shell=False`, strict numeric filtergraph parameters, exact output frame count, and atomic replacement.
-- [ ] Write failing tests `TC-07` (boundary `crossfade_ms`, exact output frame count with real local `ffmpeg`, and fake-runner failure/timeout raising `CrossfadeError` without partial output).
-- [ ] Implement `audio_fx.py`.
-- [ ] Verify: `scripts/verify.sh --only integration:test_crossfade` -> pass.
+- [x] Write failing tests `TC-07` (boundary `crossfade_ms`, exact output frame count with real local `ffmpeg`, and fake-runner failure/timeout raising `CrossfadeError` without partial output).
+- [x] Implement `audio_fx.py`.
+- [x] Verify: `scripts/verify.sh --only integration:test_crossfade` -> pass.
 
 ### Task 5: Core Pipeline Operations & Uniform Command Dispatcher
 **Files:** create `src/ai_audio_pipeline/core/__init__.py`, `src/ai_audio_pipeline/core/pipeline.py`, `src/ai_audio_pipeline/core/dispatcher.py`, `tests/unit/test_pipeline.py`, `tests/integration/test_stem_workflow.py`, `tests/torture/test_fault_injection.py`, `tests/perf/test_pipeline_budgets.py`, `tests/stress/test_concurrency.py`  
 **Produces:** `PipelineContext`, `dispatch(request, ctx)` implementing `generate_music`, `stream_realtime_music`, `export_stem_set` (staged atomic 3-pass export with `MoodExtractor` + optional crossfade + `verify_stem_sync` + rollback on failure), `verify_stem_sync`, `crossfade_loop`.
-- [ ] Write failing tests `TC-01`..`TC-04`, `TC-12`, `TC-13`, `TC-15`.
-- [ ] Implement `core/pipeline.py` and `core/dispatcher.py`.
-- [ ] Verify: `scripts/verify.sh --tier smoke,unit,integration,perf,stress,torture` -> pass.
+- [x] Write failing tests `TC-01`..`TC-04`, `TC-12`, `TC-13`, `TC-15`.
+- [x] Implement `core/pipeline.py` and `core/dispatcher.py`.
+- [x] Verify: `scripts/verify.sh --tier smoke,unit,integration,perf,stress,torture` -> pass.
 
 ### Task 6: Godot 4 Engine Integration (`.import`, Bus Layout, `AudioManager.gd`, `AGENTS.md`)
 **Files:** create `src/ai_audio_pipeline/godot/__init__.py`, `src/ai_audio_pipeline/godot/importer.py`, `src/ai_audio_pipeline/godot/bus_layout.py`, `src/ai_audio_pipeline/godot/templates.py`, `src/ai_audio_pipeline/godot/wiring.py`, `tests/unit/test_godot_emitters.py`, `tests/integration/test_godot_idempotency.py`  
 **Produces:** Non-destructive `.import` patcher (`edit/loop_mode=1` for looping WAV, `edit/loop_mode=0` for stingers, `loop=true` for MP3/Ogg), idempotent `default_bus_layout.tres` `"Music"` bus patcher, `autoload/audio_manager.gd` template (preserving exact Spec §2 signatures + active tween cancellation + missing-stem `push_error` guard + `clampi`), `AGENTS.md`/`CLAUDE.md`/`.cursorrules` emitter, and `wire_godot_project` wired into `core/dispatcher.py`.
-- [ ] Write failing tests `TC-11` (fresh creation, UID preservation, custom bus preservation, `AudioManager.gd` signature/tween-guard assertions, optional `project.godot` `[autoload]` idempotency).
-- [ ] Implement `godot/` modules and register commands in `core/dispatcher.py`.
-- [ ] Verify: `scripts/verify.sh --only unit:test_godot_emitters integration:test_godot_idempotency` -> pass.
+- [x] Write failing tests `TC-11` (fresh creation, UID preservation, custom bus preservation, `AudioManager.gd` signature/tween-guard assertions, optional `project.godot` `[autoload]` idempotency).
+- [x] Implement `godot/` modules and register commands in `core/dispatcher.py`.
+- [x] Verify: `scripts/verify.sh --only unit:test_godot_emitters integration:test_godot_idempotency` -> pass.
 
 ### Task 7: Thin CLI (`ai-audio`), `google-lyria` MCP Server (`lyria_mcp.py`) & Surface Parity Gate
 **Files:** create `src/ai_audio_pipeline/cli.py`, `src/ai_audio_pipeline/mcp_server.py`, `lyria_mcp.py` (thin root shim re-exporting/running `ai_audio_pipeline.mcp_server`), `tests/system/test_surface_parity.py`, update `tests/smoke/test_cli_and_mcp_boot.py` and `README.md`  
 **Produces:** Complete CLI + MCP server adapters delegating 100% of behavior to `core/dispatcher.py`, structured JSON CLI mode (`--json`), MCP tool schemas matching §4.1, and automated surface parity test proving every `CommandName` is wired on CLI, MCP, and Python API.
-- [ ] Write failing tests `TC-05` (table-driven parity matrix across Python API, CLI, and MCP) and complete `TC-14` (`ai-audio --help`, `lyria-mcp --help`).
-- [ ] Implement `cli.py`, `mcp_server.py`, `lyria_mcp.py`, and finalize `README.md` with verified quickstart commands.
-- [ ] Verify full tiered suite & coverage gate: `scripts/verify.sh` -> PASS all stages, `>= 90%` line / `>= 85%` branch coverage.
+- [x] Write failing tests `TC-05` (table-driven parity matrix across Python API, CLI, and MCP) and complete `TC-14` (`ai-audio --help`, `lyria-mcp --help`).
+- [x] Implement `cli.py`, `mcp_server.py`, `lyria_mcp.py`, and finalize `README.md` with verified quickstart commands.
+- [x] Verify full tiered suite & coverage gate: `scripts/verify.sh` -> PASS all stages, `>= 90%` line / `>= 85%` branch coverage.
 
 ---
 
