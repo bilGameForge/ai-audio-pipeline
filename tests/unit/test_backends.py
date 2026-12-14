@@ -282,6 +282,9 @@ async def test_google_genai_generate_music_success_and_timeout(
     )
     assert result == b"RIFF....WAVE"
     assert captured["model"] == "lyria-3.5"
+    config = captured["config"]
+    assert getattr(config, "response_modalities", None) == ["AUDIO"]
+    assert getattr(config, "response_mime_type", None) is None
 
     class SlowModels:
         async def generate_content(self, **kwargs: object) -> object:

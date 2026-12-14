@@ -146,7 +146,6 @@ class GoogleGenAILyriaBackend:
     ) -> bytes:
         """Generate a complete WAV or MP3 track via aio.models.generate_content."""
         api_key = read_api_key()
-        audio_mime = "audio/wav" if audio_format == "wav" else "audio/mpeg"
 
         contents: list[Any] = [prompt]
         for img_path in image_paths:
@@ -161,10 +160,8 @@ class GoogleGenAILyriaBackend:
             )
 
         client = self._build_client(api_key)
-        config = types.GenerateContentConfig(
-            response_modalities=["AUDIO"],
-            response_mime_type=audio_mime,
-        )
+        # Gemini/Lyria GenerateContentRequest rejects audio/* in response_mime_type.
+        config = types.GenerateContentConfig(response_modalities=["AUDIO"])
 
         async def _call() -> bytes:
             response = await client.aio.models.generate_content(
