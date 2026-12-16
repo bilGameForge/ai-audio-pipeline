@@ -575,3 +575,39 @@ async def test_google_genai_credentials_toml_resolution_and_redaction(
         await mood_ext.extract_mood([img], timeout_seconds=5.0)
     assert synth_key not in mood_exc.value.message
     assert "***REDACTED***" in mood_exc.value.message
+
+
+async def test_google_genai_generate_music_uses_v1alpha_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaSyTestKey12345678901234567890")
+    client_calls: list[dict[str, object]] = []
+
+    class FakeModels:
+        async def generate_content(self, **kwargs: object) -> object:
+            _ = kwargs
+            part = SimpleNamespace(inline_data=SimpleNamespace(data=b"ID3\x03\x00"))
+            candidate = SimpleNamespace(content=SimpleNamespace(parts=[part]))
+            return SimpleNamespace(candidates=[candidate])
+
+    def fake_client_cls(*, api_key: str, http_options: dict[str, str] | None = None) -> object:
+        client_calls.append({"api_key": api_key, "http_options": http_options})
+        return SimpleNamespace(aio=SimpleNamespace(models=FakeModels()))
+
+    monkeypatch.setattr("google.genai.Client", fake_client_cls)
+    backend = GoogleGenAILyriaBackend()
+    raw = await backend.generate_music_bytes(
+        model="lyria-3.5",
+        prompt="ambient",
+        audio_format="wav",
+        duration_seconds=2.0,
+        image_paths=[],
+        timeout_seconds=5.0,
+    )
+    assert raw == b"ID3\x03\x00"
+    assert client_calls == [
+        {
+            "api_key": "AIzaSyTestKey12345678901234567890",
+            "http_options": {"api_version": "v1alpha"},
+        }
+    ]

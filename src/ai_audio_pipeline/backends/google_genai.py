@@ -159,7 +159,8 @@ class GoogleGenAILyriaBackend:
                 types.Part.from_bytes(data=raw_bytes, mime_type=image_mime_type(img_path))
             )
 
-        client = self._build_client(api_key)
+        # Both generate_content Lyria models and realtime streams are served on v1alpha.
+        client = self._build_client(api_key, api_version="v1alpha")
         # Gemini/Lyria GenerateContentRequest rejects audio/* in response_mime_type.
         config = types.GenerateContentConfig(response_modalities=["AUDIO"])
 

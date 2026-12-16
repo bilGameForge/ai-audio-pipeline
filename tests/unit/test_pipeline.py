@@ -413,3 +413,72 @@ def test_dispatch_sync_outside_and_inside_event_loop(tmp_path: Path) -> None:
 
 def test_audio_format_enum_usage_check() -> None:
     assert AudioFormat.WAV.value == "wav"
+
+
+async def test_generate_music_decodes_mp3_payload_to_wav(tmp_path: Path) -> None:
+    from ai_audio_pipeline.audio_fx import decode_mp3_to_wav_bytes, is_mp3_bytes
+    from ai_audio_pipeline.wav_utils import pcm_to_wav_bytes
+
+    assert is_mp3_bytes(b"ID3\x03\x00") is True
+    assert is_mp3_bytes(b"\xff\xfb\x90\x00") is True
+    assert is_mp3_bytes(b"RIFF\x00\x00\x00\x00WAVE") is False
+    assert is_mp3_bytes(b"CORRUPT") is False
+
+    with pytest.raises(BackendResponseError, match="empty MP3"):
+        decode_mp3_to_wav_bytes(b"")
+
+    src_wav = tmp_path / "src.wav"
+    src_mp3 = tmp_path / "src.mp3"
+    pcm = b"\x00\x00\x00\x00" * 44100
+    src_wav.write_bytes(pcm_to_wav_bytes(pcm, sample_rate=44100, channels=2, sample_width=2))
+    runner = SubprocessFFmpegRunner()
+    rc, _out, err = runner.run(
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src_wav), str(src_mp3)],
+        timeout_seconds=15.0,
+    )
+    assert rc == 0, err
+    mp3_bytes = src_mp3.read_bytes()
+    assert is_mp3_bytes(mp3_bytes) is True
+
+    class Mp3ReturningBackend(FakeLyriaBackend):
+        async def generate_music_bytes(
+            self,
+            *,
+            model: str,
+            prompt: str,
+            audio_format: str,
+            duration_seconds: float,
+            image_paths: list[Path],
+            timeout_seconds: float,
+        ) -> bytes:
+            _ = (model, prompt, audio_format, duration_seconds, image_paths, timeout_seconds)
+            return mp3_bytes
+
+    ctx = PipelineContext(
+        backend=Mp3ReturningBackend(),
+        mood_extractor=FakeMoodExtractor(),
+        live_player=NullLiveAudioPlayer(),
+        ffmpeg_runner=SubprocessFFmpegRunner(),
+        timeout_seconds=30.0,
+    )
+    project_root = tmp_path / "godot_proj"
+    project_root.mkdir()
+    res = await dispatch(
+        GenerateMusicRequest(
+            project_root=project_root,
+            prompt="ambient",
+            name="mp3_to_wav",
+            kind="bgm",
+            model="lyria-3.5",
+            audio_format="wav",
+            duration_seconds=1.0,
+        ),
+        ctx=ctx,
+    )
+    assert res.output_path.is_file()
+    assert res.sample_rate == 44100
+    assert res.frame_count is not None and res.frame_count > 0
+    meta = inspect_wav(res.output_path)
+    assert meta.sample_rate == 44100
+    assert meta.channels == 2
+    assert meta.sample_width == 2

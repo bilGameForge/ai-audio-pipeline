@@ -9,7 +9,7 @@ import wave
 from pathlib import Path
 
 from ai_audio_pipeline.backends.base import FFmpegRunner
-from ai_audio_pipeline.errors import CrossfadeError, ValidationError
+from ai_audio_pipeline.errors import BackendResponseError, CrossfadeError, ValidationError
 from ai_audio_pipeline.models import WavMetadata
 from ai_audio_pipeline.paths import atomic_write_bytes
 
@@ -19,6 +19,58 @@ _PCM_CODECS: dict[int, str] = {
     3: "pcm_s24le",
     4: "pcm_s32le",
 }
+
+
+def is_mp3_bytes(data: bytes) -> bool:
+    """Return True if data begins with an ID3 tag or MPEG audio frame sync header."""
+    if data.startswith(b"ID3"):
+        return True
+    return len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0
+
+
+def decode_mp3_to_wav_bytes(
+    mp3_bytes: bytes,
+    *,
+    sample_rate: int = 44100,
+    channels: int = 2,
+    runner: FFmpegRunner | None = None,
+    timeout_seconds: float = 30.0,
+) -> bytes:
+    """Decode MP3 bytes into uncompressed 16-bit PCM WAV bytes via FFmpeg."""
+    if not mp3_bytes:
+        raise BackendResponseError("Cannot decode empty MP3 payload to WAV")
+
+    active_runner = runner if runner is not None else SubprocessFFmpegRunner()
+    ffmpeg_bin = str(getattr(active_runner, "binary", "ffmpeg"))
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_path = Path(tmp_dir)
+        tmp_in = tmp_path / "input.mp3"
+        tmp_out = tmp_path / "output.wav"
+        tmp_in.write_bytes(mp3_bytes)
+        argv = [
+            ffmpeg_bin,
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-i",
+            str(tmp_in),
+            "-ar",
+            str(sample_rate),
+            "-ac",
+            str(channels),
+            "-c:a",
+            "pcm_s16le",
+            str(tmp_out),
+        ]
+        rc, _stdout, stderr = active_runner.run(argv, timeout_seconds)
+        if rc != 0:
+            detail = stderr.strip() or f"exit code {rc}"
+            raise BackendResponseError(f"ffmpeg MP3-to-WAV decode failed ({rc}): {detail}")
+        if not tmp_out.exists() or tmp_out.stat().st_size == 0:
+            raise BackendResponseError("ffmpeg produced missing or empty decoded WAV")
+        return tmp_out.read_bytes()
 
 
 def validate_crossfade_ms(crossfade_ms: int, duration_seconds: float) -> None:
