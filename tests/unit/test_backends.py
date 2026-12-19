@@ -208,7 +208,7 @@ async def test_google_genai_missing_api_key(
             timeout_seconds=5.0,
         )
 
-    with pytest.raises(BackendUnavailableError):
+    with pytest.raises(BackendUnavailableError, match="disabled"):
         await backend.stream_realtime_pcm(
             model="models/lyria-realtime-exp",
             prompt="ambient",
@@ -306,66 +306,34 @@ async def test_google_genai_generate_music_success_and_timeout(
         )
 
 
-async def test_google_genai_realtime_stream_session(
+async def test_google_genai_realtime_stream_disabled(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("GEMINI_API_KEY", "AIzaSyTestKey12345678901234567890")
-    recorded: dict[str, object] = {}
-
-    class FakeSession:
-        async def set_weighted_prompts(self, prompts: list[object]) -> None:
-            recorded["prompts"] = prompts
-
-        async def set_music_generation_config(self, config: object) -> None:
-            recorded["config"] = config
-
-        async def play(self) -> None:
-            recorded["played"] = True
-
-        async def stop(self) -> None:
-            recorded["stopped"] = True
-
-        async def receive(self):  # type: ignore[no-untyped-def]
-            # Yield more than 1s worth of 48kHz stereo PCM to test exact capping
-            chunk_size = 48000 * 4
-            for _ in range(3):
-                yield SimpleNamespace(
-                    server_content=SimpleNamespace(
-                        audio_chunks=[SimpleNamespace(data=b"\x01\x02" * (chunk_size // 2))]
-                    )
-                )
-
-    class FakeConnectCtx:
-        async def __aenter__(self) -> FakeSession:
-            return FakeSession()
-
-        async def __aexit__(self, *args: object) -> None:
-            return None
+    connect_called = False
 
     class FakeLiveMusic:
-        def connect(self, *, model: str) -> FakeConnectCtx:
-            recorded["model"] = model
-            return FakeConnectCtx()
+        def connect(self, *, model: str) -> object:
+            nonlocal connect_called
+            connect_called = True
+            raise AssertionError(f"should not connect to retired model {model}")
 
     class FakeClient:
         aio = SimpleNamespace(live=SimpleNamespace(music=FakeLiveMusic()))
 
     backend = GoogleGenAILyriaBackend(client_factory=lambda _key: FakeClient())
-    pcm = await backend.stream_realtime_pcm(
-        model="models/lyria-realtime-exp",
-        prompt="driving synth",
-        bpm=130,
-        duration_seconds=1.0,
-        mute_drums=True,
-        mute_bass=False,
-        timeout_seconds=5.0,
-    )
-
     assert MAX_PCM_BYTES == 200 * 1024 * 1024
-    assert len(pcm) == 48000 * 4
-    assert recorded["model"] == "models/lyria-realtime-exp"
-    assert recorded["played"] is True
-    assert recorded["stopped"] is True
+    with pytest.raises(BackendUnavailableError, match="retired"):
+        await backend.stream_realtime_pcm(
+            model="models/lyria-realtime-exp",
+            prompt="driving synth",
+            bpm=130,
+            duration_seconds=1.0,
+            mute_drums=True,
+            mute_bass=False,
+            timeout_seconds=5.0,
+        )
+    assert connect_called is False
 
 
 async def test_fake_mood_extractor_sorted_filenames_no_path_leak(tmp_path: Path) -> None:

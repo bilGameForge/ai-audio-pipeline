@@ -118,7 +118,7 @@ def create_mcp_server(ctx: PipelineContext | None = None) -> MCPServer:
         configure_godot_import: bool = True,
         overwrite: bool = False,
     ) -> dict[str, Any]:
-        """Stream a single 48 kHz stereo realtime stem WAV via Lyria RealTime."""
+        """Stream a single 48 kHz stereo stem WAV (live backend disabled; use --fake)."""
         return await _execute_tool(
             ctx,
             lambda: StreamRealtimeRequest(
@@ -152,7 +152,7 @@ def create_mcp_server(ctx: PipelineContext | None = None) -> MCPServer:
         wire_godot: bool = True,
         overwrite: bool = False,
     ) -> dict[str, Any]:
-        """Export frame-locked interactive stems atomically and optionally wire Godot 4."""
+        """Export frame-locked stems and wire Godot 4 (live backend disabled; use --fake)."""
         return await _execute_tool(
             ctx,
             lambda: ExportStemSetRequest(

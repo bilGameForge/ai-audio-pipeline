@@ -197,65 +197,73 @@ class GoogleGenAILyriaBackend:
         mute_bass: bool,
         timeout_seconds: float,
     ) -> bytes:
-        """Stream 48 kHz 16-bit stereo PCM via aio.live.music.connect capped at 200 MiB."""
-        api_key = read_api_key()
-        target_bytes = min(
-            round(duration_seconds * _REALTIME_SAMPLE_RATE) * _BYTES_PER_FRAME,
-            MAX_PCM_BYTES,
+        """Disabled: models/lyria-realtime-exp was retired by Google on 2026-12-15."""
+        _ = (model, prompt, bpm, duration_seconds, mute_drums, mute_bass, timeout_seconds)
+        raise BackendUnavailableError(
+            "Live realtime streaming via models/lyria-realtime-exp is disabled: "
+            "Google retired BidiGenerateMusic / live.music.connect on 2026-12-15 with "
+            "no direct replacement. Use --fake (or AI_AUDIO_BACKEND=fake) for offline "
+            "workflows until a replacement backend is selected."
         )
-        client = self._build_client(api_key, api_version="v1alpha")
-
-        async def _stream() -> bytes:
-            buf = bytearray()
-            async with client.aio.live.music.connect(model=model) as session:
-                await session.set_weighted_prompts(
-                    prompts=[types.WeightedPrompt(text=prompt, weight=1.0)]
-                )
-                await session.set_music_generation_config(
-                    config=types.LiveMusicGenerationConfig(
-                        bpm=bpm,
-                        mute_drums=mute_drums,
-                        mute_bass=mute_bass,
-                    )
-                )
-                await session.play()
-                async for message in session.receive():
-                    server_content = getattr(message, "server_content", None)
-                    chunks = (
-                        getattr(server_content, "audio_chunks", None)
-                        if server_content is not None
-                        else None
-                    )
-                    if not chunks:
-                        continue
-                    for chunk in chunks:
-                        data = getattr(chunk, "data", None)
-                        if isinstance(data, (bytes, bytearray)) and data:
-                            remaining = target_bytes - len(buf)
-                            if remaining <= 0:
-                                break
-                            buf.extend(data[:remaining])
-                    if len(buf) >= target_bytes:
-                        break
-
-                stop_fn = getattr(session, "stop", None)
-                if stop_fn is not None:
-                    await stop_fn()
-
-            if not buf:
-                raise BackendResponseError("Lyria realtime stream returned no PCM audio")
-            return bytes(buf)
-
-        try:
-            return await asyncio.wait_for(_stream(), timeout=timeout_seconds)
-        except TimeoutError as exc:
-            raise BackendTimeoutError(
-                redact_secrets(
-                    f"Lyria realtime stream timed out after {timeout_seconds}s",
-                    [api_key],
-                )
-            ) from exc
-        except AudioPipelineError:
-            raise
-        except Exception as exc:
-            raise translate_sdk_error(exc, api_key) from exc
+        # --- Disabled 2026-12-15: models/lyria-realtime-exp retired ---
+        # api_key = read_api_key()
+        # target_bytes = min(
+        #     round(duration_seconds * _REALTIME_SAMPLE_RATE) * _BYTES_PER_FRAME,
+        #     MAX_PCM_BYTES,
+        # )
+        # client = self._build_client(api_key, api_version="v1alpha")
+        #
+        # async def _stream() -> bytes:
+        #     buf = bytearray()
+        #     async with client.aio.live.music.connect(model=model) as session:
+        #         await session.set_weighted_prompts(
+        #             prompts=[types.WeightedPrompt(text=prompt, weight=1.0)]
+        #         )
+        #         await session.set_music_generation_config(
+        #             config=types.LiveMusicGenerationConfig(
+        #                 bpm=bpm,
+        #                 mute_drums=mute_drums,
+        #                 mute_bass=mute_bass,
+        #             )
+        #         )
+        #         await session.play()
+        #         async for message in session.receive():
+        #             server_content = getattr(message, "server_content", None)
+        #             chunks = (
+        #                 getattr(server_content, "audio_chunks", None)
+        #                 if server_content is not None
+        #                 else None
+        #             )
+        #             if not chunks:
+        #                 continue
+        #             for chunk in chunks:
+        #                 data = getattr(chunk, "data", None)
+        #                 if isinstance(data, (bytes, bytearray)) and data:
+        #                     remaining = target_bytes - len(buf)
+        #                     if remaining <= 0:
+        #                         break
+        #                     buf.extend(data[:remaining])
+        #             if len(buf) >= target_bytes:
+        #                 break
+        #
+        #         stop_fn = getattr(session, "stop", None)
+        #         if stop_fn is not None:
+        #             await stop_fn()
+        #
+        #     if not buf:
+        #         raise BackendResponseError("Lyria realtime stream returned no PCM audio")
+        #     return bytes(buf)
+        #
+        # try:
+        #     return await asyncio.wait_for(_stream(), timeout=timeout_seconds)
+        # except TimeoutError as exc:
+        #     raise BackendTimeoutError(
+        #         redact_secrets(
+        #             f"Lyria realtime stream timed out after {timeout_seconds}s",
+        #             [api_key],
+        #         )
+        #     ) from exc
+        # except AudioPipelineError:
+        #     raise
+        # except Exception as exc:
+        #     raise translate_sdk_error(exc, api_key) from exc

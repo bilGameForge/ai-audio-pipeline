@@ -234,7 +234,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_stream = subparsers.add_parser(
         "stream-realtime",
         parents=[global_opts],
-        help="Stream a single 48 kHz stereo realtime stem WAV.",
+        help=(
+            "Stream a single 48 kHz stereo realtime stem WAV "
+            "(live backend disabled; use --fake)."
+        ),
     )
     _add_project_root(p_stream)
     p_stream.add_argument("--track-id", required=True)
@@ -259,7 +262,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_stems = subparsers.add_parser(
         "export-stems",
         parents=[global_opts],
-        help="Export frame-locked interactive stems and optionally wire Godot.",
+        help=(
+            "Export frame-locked interactive stems and optionally wire Godot "
+            "(live backend disabled; use --fake)."
+        ),
     )
     _add_project_root(p_stems)
     p_stems.add_argument("--track-id", required=True)
