@@ -1,23 +1,64 @@
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="ai-audio-pipeline" width="100%">
+</p>
+
 # ai-audio-pipeline
 
-Automated game audio generation, frame-locked stem export, FFmpeg loop crossfading, and Godot 4 integration powered by Google Lyria (`lyria-3.5`, `lyria-3-clip-preview`, and `models/lyria-realtime-exp`).
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+[![Godot 4](https://img.shields.io/badge/Godot-4.x-478CBF?logo=godotengine&logoColor=white)](docs/godot-integration.md)
+[![MCP](https://img.shields.io/badge/MCP-google--lyria-111827)](docs/running.md#mcp-stdio-server)
+[![Offline Gate](https://img.shields.io/badge/offline%20gate-8%20tiers%20%2F%20--fake-16A34A)](scripts/verify.sh)
 
-## Architecture & Layout
+Automated game audio generation, frame-locked stem verification, FFmpeg loop-boundary crossfading, and non-destructive Godot 4 project wiring powered by Google Lyria (`lyria-3.5`, `lyria-3-clip-preview`) and exposed uniformly via Python, CLI (`ai-audio`), and the `google-lyria` MCP stdio server (`lyria-mcp`).
 
-All capabilities live once in a single core dispatcher (`src/ai_audio_pipeline/core/dispatcher.py`) and are exposed uniformly across Python API, CLI (`ai-audio`), and the `google-lyria` MCP stdio server (`lyria-mcp` / `lyria_mcp.py`).
+> [!WARNING]
+> **Realtime Backend Notice (`models/lyria-realtime-exp` Retired 2026-12-15):**
+> Google retired `models/lyria-realtime-exp` (`BidiGenerateMusic` / `aio.live.music.connect`) on 2026-12-15. Live `stream-realtime` and live `export-stems` calls are **disabled** in [`GoogleGenAILyriaBackend.stream_realtime_pcm`](src/ai_audio_pipeline/backends/google_genai.py) and raise `BACKEND_UNAVAILABLE` (exit code `4`) until a replacement backend is selected. Offline `--fake` / `AI_AUDIO_BACKEND=fake` workflows and all 9 CLI/MCP commands remain fully operational for deterministic testing and Godot wiring.
 
-| Path | Purpose |
-|---|---|
-| `src/ai_audio_pipeline/core/` | Unified command dispatcher (`dispatch`, `dispatch_sync`) and pipeline orchestration |
-| `src/ai_audio_pipeline/backends/` | `LyriaBackend`, `MoodExtractor`, `LiveAudioPlayer` protocols + Google GenAI & fake backends |
-| `src/ai_audio_pipeline/godot/` | Non-destructive `.import`, `default_bus_layout.tres`, `autoload/audio_manager.gd`, `AGENTS.md` emitters |
-| `src/ai_audio_pipeline/wav_utils.py` | WAV header inspection, frame normalization, and `verify_stem_sync` |
-| `src/ai_audio_pipeline/audio_fx.py` | Subprocess FFmpeg equal-power loop-point crossfader (`shell=False`) |
-| `src/ai_audio_pipeline/cli.py` | Thin CLI adapter (`ai-audio`) |
-| `src/ai_audio_pipeline/mcp_server.py` | Thin `google-lyria` MCP stdio server (`lyria-mcp`) |
-| `lyria_mcp.py` | Root MCP launcher shim |
-| `scripts/verify.sh` | Composable 8-tier verification runner (`lint`, `smoke`, `unit`, `integration`, `system`, `perf`, `stress`, `torture`, `security`) |
-| `docs/plans/01-ai-audio-pipeline-plan.md` | Contract-first architecture & pre-build test matrix |
+## Features
+
+- **Single Core Dispatcher:** All 9 capabilities live once in [`dispatch`](src/ai_audio_pipeline/core/dispatcher.py) and share typed Pydantic contracts across Python, CLI (`ai-audio`), and MCP (`lyria-mcp`).
+- **Batch Music & Mood Conditioning:** `generate-music` supports `lyria-3.5` (`.wav` for `bgm` and `stinger`, auto-decoding `audio/mpeg` responses to 44.1 kHz 16-bit stereo PCM WAV via FFmpeg) and `lyria-3-clip-preview` (`.mp3` for `loop` <= 30s) on `v1alpha`, with optional mood-image conditioning (`--image-path`, up to 10 images).
+- **FFmpeg Loop Crossfading:** Equal-power triangular `acrossfade` loop-point smoothing (`crossfade-loop` or `--crossfade-ms`) executed via `subprocess.run(..., shell=False)`.
+- **Frame-Locked Stem Alignment:** `verify-sync` enforces stereo 16-bit PCM, exact sample rate (default `48000` Hz), and zero-frame drift across stem layers (`drums`, `bass`, `melody`, `ambient`).
+- **Non-Destructive Godot 4 Wiring:** Generates and updates `.import` sidecars (preserving `uid://` and unknown keys), `default_bus_layout.tres` (`Music` bus), `autoload/audio_manager.gd` (`AudioStreamSynchronized`), optional `project.godot` autoload entry, and agent rules (`AGENTS.md` / `CLAUDE.md` / `.cursorrules`).
+- **Strict Trust Boundaries & Secret Redaction:** Path confinement blocks traversal and symlink escapes outside `--project-root`; error messages and JSON envelopes redact `GEMINI_API_KEY` / `GOOGLE_API_KEY`.
+
+## Architecture Preview
+
+```text
++-------------------+     +------------------+     +-----------------------+
+| ai-audio (CLI)    |     | lyria-mcp (MCP)  |     | Python Caller         |
++---------+---------+     +--------+---------+     +-----------+-----------+
+          |                        |                           |
+          +------------------------+---------------------------+
+                                   |
+                                   v
+               +-------------------+-------------------+
+               |  core/dispatcher.py (9 CommandModels) |
+               +-------------------+-------------------+
+                                   |
+          +------------------------+------------------------+
+          v                        v                        v
++---------+---------+    +---------+---------+    +---------+---------+
+| backends/         |    | audio_fx.py       |    | godot/            |
+| - google_genai.py |    | wav_utils.py      |    | - importer.py     |
+| - mood.py         |    | (FFmpeg + wave)   |    | - bus_layout.py   |
+| - fake.py         |    |                   |    | - wiring.py       |
++-------------------+    +-------------------+    +-------------------+
+```
+
+```mermaid
+flowchart LR
+    CLI["ai-audio CLI"] --> D["core/dispatcher.py"]
+    MCP["lyria-mcp MCP"] --> D
+    PY["Python API"] --> D
+    D --> P["core/pipeline.py"]
+    D --> G["godot/wiring.py"]
+    P --> B["GoogleGenAILyriaBackend (v1alpha) / FakeLyriaBackend"]
+    P --> FX["audio_fx.py (FFmpeg) & wav_utils.py"]
+    P --> G
+```
 
 ## Quickstart
 
@@ -25,7 +66,7 @@ All capabilities live once in a single core dispatcher (`src/ai_audio_pipeline/c
 uv venv --python 3.13 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 
-# Deterministic offline dry run (fake Lyria backend)
+# Deterministic offline stem workflow + Godot wiring (--fake)
 .venv/bin/ai-audio --fake --json export-stems \
   --project-root /path/to/godot_project \
   --track-id cyber_chase \
@@ -33,22 +74,55 @@ uv pip install --python .venv/bin/python -e ".[dev]"
   --bpm 125 \
   --duration-seconds 30
 
-# Live Google GenAI mode (reads GEMINI_API_KEY / GOOGLE_API_KEY from env,
-# or falls back to ~/.config/audio-build/credentials.toml / AI_AUDIO_CREDENTIALS_FILE)
+# Live batch generation via lyria-3.5 (requires GEMINI_API_KEY / GOOGLE_API_KEY
+# or ~/.config/audio-build/credentials.toml)
 .venv/bin/ai-audio generate-music \
   --project-root /path/to/godot_project \
   --prompt "melancholic orchestral piano boss theme" \
   --name boss_arena
 ```
 
-### MCP Server (`google-lyria`)
+## CLI Reference (`ai-audio`)
+
+Global options `--json` and `--fake` work before or after any subcommand.
+
+| CLI Command | MCP Tool | Purpose | Live Status |
+|---|---|---|---|
+| `ai-audio generate-music` | `generate_music` | Generate `bgm`/`stinger` WAV (`lyria-3.5`) or `loop` MP3 (`lyria-3-clip-preview`) + `.import` | Active (`v1alpha`) |
+| `ai-audio stream-realtime` | `stream_realtime_music` | Stream single 48 kHz stereo stem WAV + `.import` | Disabled (`--fake` only) |
+| `ai-audio export-stems` | `export_stem_set` | Export aligned stem set, verify sync, and wire Godot 4 | Disabled (`--fake` only) |
+| `ai-audio verify-sync` | `verify_stem_sync` | Verify sample rate, 16-bit stereo PCM, and exact frame count | Local |
+| `ai-audio crossfade-loop` | `crossfade_loop` | Crossfade WAV loop boundaries via FFmpeg | Local (`ffmpeg`) |
+| `ai-audio godot import-config` | `configure_godot_import` | Write/update Godot `.import` sidecar preserving `uid://` | Local |
+| `ai-audio godot ensure-bus` | `ensure_music_bus` | Ensure named bus (default `Music`) in `default_bus_layout.tres` | Local |
+| `ai-audio godot wire` | `wire_godot_project` | Wire `Music` bus, `autoload/audio_manager.gd`, `.import`, optional autoload | Local |
+| `ai-audio godot export-rules` | `export_agent_rules` | Export `AGENTS.md`, `CLAUDE.md`, or `.cursorrules` to project root | Local |
+
+See [Running & Reference](docs/running.md) for every flag, default, validation rule, exit code, and JSON error format.
+
+## MCP Server (`google-lyria`)
+
+Configure `lyria-mcp` (or the root shim `lyria_mcp.py`). Pass `"--fake"` in `"args"` or `"AI_AUDIO_BACKEND": "fake"` in `"env"` for offline/deterministic mode:
+
+```json
+{
+  "mcpServers": {
+    "google-lyria": {
+      "command": "/path/to/ai-audio-pipeline/.venv/bin/lyria-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Using the root shim directly:
 
 ```json
 {
   "mcpServers": {
     "google-lyria": {
       "command": "/path/to/ai-audio-pipeline/.venv/bin/python",
-      "args": ["/path/to/ai-audio-pipeline/lyria_mcp.py"]
+      "args": ["/path/to/ai-audio-pipeline/lyria_mcp.py", "--fake"]
     }
   }
 }
@@ -63,3 +137,12 @@ scripts/verify.sh
 .venv/bin/ruff check .
 .venv/bin/mypy src tests
 ```
+
+## Documentation
+
+Start at the [Documentation Hub](docs/README.md):
+
+- **User:** [Running & Reference](docs/running.md) · [How-To Recipes & Troubleshooting](docs/how-to.md)
+- **System:** [Purpose & Scope](docs/purpose.md) · [Architecture](docs/architecture.md) · [Godot 4 Integration](docs/godot-integration.md)
+- **Developer:** [Developer Guide](docs/developer.md)
+- **Diagrams:** [Architecture & Flow Diagrams](docs/diagrams/README.md)

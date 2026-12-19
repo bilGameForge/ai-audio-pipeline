@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ai-audio-pipeline icon">
+  <defs>
+    <radialGradient id="sq-bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#0b1a33"/>
+      <stop offset="65%" stop-color="#070d1c"/>
+      <stop offset="100%" stop-color="#050a14"/>
+    </radialGradient>
+    <linearGradient id="sq-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e5ff"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#00ff9d"/>
+    </linearGradient>
+    <linearGradient id="sq-bar" x1="0%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#00e5ff"/>
+      <stop offset="100%" stop-color="#00ff9d"/>
+    </linearGradient>
+    <filter id="sq-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="sq-glow-soft" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <pattern id="sq-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#00e5ff" stroke-opacity="0.08" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#sq-bg)"/>
+  <rect width="512" height="512" rx="96" fill="url(#sq-grid)"/>
+  <rect x="16" y="16" width="480" height="480" rx="82" fill="none" stroke="#00e5ff" stroke-opacity="0.28" stroke-width="3"/>
+  <g filter="url(#sq-glow)">
+    <polygon points="256.0,64.0 422.3,160.0 422.3,352.0 256.0,448.0 89.7,352.0 89.7,160.0" fill="#050a14" fill-opacity="0.92" stroke="#00e5ff" stroke-width="14.0" stroke-linejoin="round"/>
+    <polygon points="328.0,131.3 400.0,256.0 328.0,380.7 184.0,380.7 112.0,256.0 184.0,131.3" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="4.0" stroke-dasharray="14.0,8.0" stroke-linejoin="round"/>
+    <line x1="328.0" y1="131.3" x2="305.0" y2="171.2" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="4.0" stroke-linecap="round"/>
+    <line x1="400.0" y1="256.0" x2="353.9" y2="256.0" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="4.0" stroke-linecap="round"/>
+    <line x1="328.0" y1="380.7" x2="305.0" y2="340.8" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="4.0" stroke-linecap="round"/>
+    <line x1="184.0" y1="380.7" x2="207.0" y2="340.8" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="4.0" stroke-linecap="round"/>
+    <line x1="112.0" y1="256.0" x2="158.1" y2="256.0" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="4.0" stroke-linecap="round"/>
+    <line x1="184.0" y1="131.3" x2="207.0" y2="171.2" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="4.0" stroke-linecap="round"/>
+    <polygon points="256.0,158.0 340.9,207.0 340.9,305.0 256.0,354.0 171.1,305.0 171.1,207.0" fill="#081629" stroke="url(#sq-accent)" stroke-width="7.0" stroke-linejoin="round"/>
+    <rect x="187.0" y="228.0" width="18.0" height="56.0" rx="9.0" fill="#38bdf8"/>
+    <rect x="217.0" y="202.0" width="18.0" height="108.0" rx="9.0" fill="#00e5ff"/>
+    <rect x="247.0" y="180.0" width="18.0" height="152.0" rx="9.0" fill="url(#sq-bar)"/>
+    <rect x="277.0" y="208.0" width="18.0" height="96.0" rx="9.0" fill="#00e5ff"/>
+    <rect x="307.0" y="226.0" width="18.0" height="60.0" rx="9.0" fill="#38bdf8"/>
+    <circle cx="256.0" cy="64.0" r="10.0" fill="#050a14" stroke="#00e5ff" stroke-width="5.0"/>
+    <circle cx="422.3" cy="160.0" r="10.0" fill="#050a14" stroke="#00e5ff" stroke-width="5.0"/>
+    <circle cx="422.3" cy="352.0" r="10.0" fill="#050a14" stroke="#00e5ff" stroke-width="5.0"/>
+    <circle cx="256.0" cy="448.0" r="10.0" fill="#050a14" stroke="#00e5ff" stroke-width="5.0"/>
+    <circle cx="89.7" cy="352.0" r="10.0" fill="#050a14" stroke="#00e5ff" stroke-width="5.0"/>
+    <circle cx="89.7" cy="160.0" r="10.0" fill="#050a14" stroke="#00e5ff" stroke-width="5.0"/>
+  </g>
+</svg>

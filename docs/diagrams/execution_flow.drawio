@@ -1,0 +1,94 @@
+<mxfile host="Electron" version="21.6.8" type="device">
+  <diagram id="exec-flow" name="Execution Flow">
+    <mxGraphModel dx="1420" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="860" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Flow A: generate_music -->
+        <mxCell id="grp_gen" value="Flow A: generate_music (GenerateMusicRequest)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#f4fbf4;strokeColor=#82b366;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="1300" height="330" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" value="Client Surface&#10;Python API / ai-audio / lyria-mcp" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" value="core/dispatcher.py&#10;dispatch(GenerateMusicRequest)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="290" y="80" width="210" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" value="Validation &amp; Paths&#10;validate_identifier&#10;validate_music_routing&#10;validate_image_paths" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="540" y="75" width="200" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" value="LyriaBackend (v1alpha)&#10;lyria-3.5 (WAV)&#10;lyria-3-clip-preview (MP3 &lt;=30s)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="780" y="75" width="230" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="g5" value="audio_fx.py (FFmpeg shell=False)&#10;decode_mp3_to_wav_bytes (if MP3)&#10;crossfade_wav_loop (if crossfade_ms &gt; 0)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="75" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="g6" value="wav_utils.py&#10;inspect_wav_bytes&#10;(if audio_format == wav)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="210" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="g7" value="paths.py&#10;atomic_write_bytes&#10;assets/audio/{music,sfx}/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="740" y="210" width="240" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="g8" value="godot/importer.py&#10;configure_godot_import&#10;.import sidecar (loop=true/false)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="420" y="210" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="g9" value="GenerateMusicResult&#10;output_path, res_path, wav metadata" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="210" width="280" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- Flow B: export_stem_set -->
+        <mxCell id="grp_stem" value="Flow B: export_stem_set (ExportStemSetRequest)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#faf5fc;strokeColor=#9673a6;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="30" y="390" width="1300" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="Client / dispatcher.py&#10;ExportStemSetRequest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="60" y="445" width="190" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="Validate &amp; Reserve Paths&#10;validate_identifier, unique layers&#10;_ensure_can_write" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="290" y="440" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="MoodExtractor (optional)&#10;extract_mood(image_paths)&#10;-&gt; mood_descriptor" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="550" y="440" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="LyriaBackend.stream_realtime_pcm&#10;Offline: FakeLyriaBackend (--fake)&#10;Live: models/lyria-realtime-exp RETIRED 2026-12-15&#10;(raises BackendUnavailableError)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;dashed=1;dashPattern=6 4;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="810" y="435" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" value="Per-Layer Staging (TemporaryDirectory)&#10;pcm_to_wav_bytes (48kHz, 2ch, 16-bit)&#10;optional play_live + crossfade_wav_loop&#10;normalize_wav_frames (target_frames)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="810" y="560" width="330" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" value="wav_utils.py&#10;verify_stem_sync(staged_paths)&#10;raise_on_mismatch=True" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="520" y="565" width="240" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s7" value="Atomic Commit &amp; Final Sync&#10;atomic_write_bytes(stems/&lt;track_id&gt;/)&#10;verify_stem_sync(final_stem_paths)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="220" y="565" width="250" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s8" value="godot/wiring.py (if wire_godot)&#10;ensure_music_bus + audio_manager.gd&#10;configure_godot_import + optional autoload" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="220" y="690" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="s9" value="ExportStemSetResult&#10;stems, sync_report, godot_wiring" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="620" y="690" width="280" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Edges Flow A -->
+        <mxCell id="eg1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g1" target="g2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g2" target="g3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g3" target="g4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g4" target="g5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g5" target="g6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g6" target="g7"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g7" target="g8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="eg8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="g8" target="g9"><mxGeometry relative="1" as="geometry" /></mxCell>
+
+        <!-- Edges Flow B -->
+        <mxCell id="es1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s1" target="s2"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s2" target="s3"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s3" target="s4"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s4" target="s5"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s5" target="s6"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s6" target="s7"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s7" target="s8"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="es8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="s8" target="s9"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

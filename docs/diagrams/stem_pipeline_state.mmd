@@ -1,0 +1,43 @@
+stateDiagram-v2
+    [*] --> Validating: "ExportStemSetRequest"
+
+    Validating --> FailedValidation: "ValidationError / PathBoundaryError"
+    Validating --> ExtractingMood: "image_paths present"
+    Validating --> StagingLayers: "no image_paths"
+
+    ExtractingMood --> FailedBackend: "BackendUnavailableError (no MoodExtractor)"
+    ExtractingMood --> StagingLayers: "mood_descriptor ready"
+
+    state StagingLayers {
+        [*] --> NextLayer
+        NextLayer --> StreamingPCM: "apply STEM_LAYER_SPECS (drums/bass/melody/ambient)"
+        StreamingPCM --> EncodingWAV: "FakeLyriaBackend PCM (48kHz, 2ch, 16-bit)"
+        EncodingWAV --> Crossfading: "crossfade_ms > 0 (FFmpeg shell=False)"
+        EncodingWAV --> Normalizing: "crossfade_ms == 0"
+        Crossfading --> Normalizing: "crossfaded WAV"
+        Normalizing --> StagedFile: "normalize_wav_frames (target_frames)"
+        StagedFile --> NextLayer: "more layers remain"
+        StagedFile --> [*]: "all layers staged"
+    }
+
+    StagingLayers --> FailedBackend: "BackendUnavailableError (live retired 2026-12-15) / Timeout / Response"
+    StagingLayers --> FailedCrossfade: "CrossfadeError"
+    StagingLayers --> VerifyingStagedSync: "all layers in TemporaryDirectory"
+
+    VerifyingStagedSync --> FailedSync: "StemSyncError (rate/frame mismatch)"
+    VerifyingStagedSync --> AtomicCommit: "staged stems in sync"
+
+    AtomicCommit --> VerifyingFinalSync: "atomic_write_bytes per layer"
+    VerifyingFinalSync --> FailedSync: "StemSyncError"
+    VerifyingFinalSync --> WiringGodot: "wire_godot == true"
+    VerifyingFinalSync --> Completed: "wire_godot == false"
+
+    WiringGodot --> FailedGodot: "GodotIntegrationError"
+    WiringGodot --> Completed: "bus + audio_manager.gd + .import"
+
+    Completed --> [*]: "ExportStemSetResult"
+    FailedValidation --> [*]: "exit code 2 or 3"
+    FailedBackend --> [*]: "exit code 4, 5, or 6"
+    FailedCrossfade --> [*]: "exit code 8"
+    FailedSync --> [*]: "exit code 7"
+    FailedGodot --> [*]: "exit code 9"

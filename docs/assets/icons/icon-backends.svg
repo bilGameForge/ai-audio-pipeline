@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="backends icon">
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="#070d1c" stroke="#00e5ff" stroke-width="2"/>
+  <path d="M20 6 V58 M36 6 V58 M52 6 V58 M6 20 H58 M6 36 H58 M6 52 H58" stroke="#00e5ff" stroke-opacity="0.09" stroke-width="1"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 42 H46 A9 9 0 0 0 46 24 A11 11 0 0 0 25 21 A8 8 0 0 0 18 42 Z" stroke="#00e5ff" stroke-width="2.75"/>
+    <path d="M22 33 H27 L30 27 L34 39 L37 33 H42" stroke="#00ff9d" stroke-width="2.5"/>
+  </g>
+</svg>

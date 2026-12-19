@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="verify icon">
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="#070d1c" stroke="#00e5ff" stroke-width="2"/>
+  <path d="M20 6 V58 M36 6 V58 M52 6 V58 M6 20 H58 M6 36 H58 M6 52 H58" stroke="#00e5ff" stroke-opacity="0.09" stroke-width="1"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 12 L49 19 V32 C49 42 41.5 49 32 52 C22.5 49 15 42 15 32 V19 Z" stroke="#00e5ff" stroke-width="2.75"/>
+    <path d="M23 33 L29 39 L41 25" stroke="#00ff9d" stroke-width="3.2"/>
+  </g>
+</svg>

@@ -1,0 +1,70 @@
+<mxfile host="Electron" version="21.6.8" type="device">
+  <diagram id="storage-trust" name="Storage and Trust Boundaries">
+    <mxGraphModel dx="1420" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Trust & Input Validation Zone -->
+        <mxCell id="grp_trust" value="Trust Boundaries &amp; Secret Isolation" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#f4fbf4;strokeColor=#82b366;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="560" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="t_id" value="Identifier Validation (paths.py)&#10;IDENTIFIER_RE: ^[a-z][a-z0-9_]{0,63}$&#10;Blocks NUL bytes &amp; path separators" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="80" width="500" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="t_conf" value="Path Confinement (resolve_project_path)&#10;Resolves symlinks &amp; checks is_relative_to(project_root)&#10;Raises PathBoundaryError (exit code 3) on escape" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="180" width="500" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="t_img" value="Mood Image Bounds (validate_image_paths)&#10;Max 10 images | Max 20 MiB each&#10;Extensions: .png, .jpg, .jpeg, .webp | Inside project_root" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="285" width="500" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="t_ff" value="Subprocess Safety (audio_fx.py)&#10;SubprocessFFmpegRunner: subprocess.run(..., shell=False)&#10;Numeric-only filter_complex; bounded timeout" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="390" width="500" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="t_atom" value="Atomic Writes (atomic_write_bytes / _text)&#10;Sibling temp file (mkstemp) + fsync + os.replace&#10;Overwrite guard (_ensure_can_write)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="495" width="500" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="t_cred" value="Lazy Credentials &amp; Redaction (google_genai.py / errors.py)&#10;Env: GEMINI_API_KEY, GOOGLE_API_KEY&#10;File: AI_AUDIO_CREDENTIALS_FILE -&gt; XDG_CONFIG_HOME / ~/.config/audio-build/credentials.toml&#10;redact_secrets() strips AIza... and key strings from errors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="70" y="600" width="500" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Godot Project Storage Zone -->
+        <mxCell id="grp_godot" value="Confined Godot 4 Project Storage (&lt;project_root&gt;)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;fillColor=#fff8ee;strokeColor=#d79b00;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="640" y="30" width="600" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="st_root" value="&lt;project_root&gt;/&#10;All paths validated &amp; mapped to res:// URIs (to_res_path)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="670" y="80" width="540" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="st_music" value="assets/audio/music/&#10;- bgm_&lt;name&gt;_full.wav (+ .import, loop=true)&#10;- loop_&lt;name&gt;.mp3 (+ .import, loop=true)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="670" y="175" width="540" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="st_sfx" value="assets/audio/sfx/&#10;- stinger_&lt;name&gt;.wav (+ .import, loop=false)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="670" y="280" width="540" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="st_stems" value="assets/audio/stems/&lt;track_id&gt;/&#10;- &lt;track_id&gt;_drums.wav (+ .import, loop=true)&#10;- &lt;track_id&gt;_bass.wav (+ .import, loop=true)&#10;- &lt;track_id&gt;_melody.wav (+ .import, loop=true)&#10;- &lt;track_id&gt;_ambient.wav (+ .import, loop=true)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="670" y="375" width="540" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="st_bus" value="default_bus_layout.tres &amp; project.godot&#10;- bus_layout.py ensures &quot;Music&quot; bus&#10;- wiring.py registers [autoload] AudioManager=&quot;*res://autoload/audio_manager.gd&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="670" y="505" width="540" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="st_mgr" value="autoload/audio_manager.gd&#10;Generated Godot 4 AudioStreamPlayer &amp; stem-sync manager" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="670" y="610" width="540" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="st_rules" value="Agent Rules (templates.py)&#10;AGENTS.md | CLAUDE.md | .cursorrules" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="670" y="690" width="540" height="55" as="geometry" />
+        </mxCell>
+
+        <!-- Edges across boundary -->
+        <mxCell id="et1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="t_id" target="t_conf"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="t_conf" target="st_root"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="t_atom" target="st_stems"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="st_root" target="st_music"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="st_music" target="st_sfx"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="st_sfx" target="st_stems"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="st_stems" target="st_bus"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="st_bus" target="st_mgr"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="et9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="st_mgr" target="st_rules"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

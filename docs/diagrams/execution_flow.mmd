@@ -1,0 +1,59 @@
+sequenceDiagram
+    autonumber
+    participant Client as "Surface (API / ai-audio / lyria-mcp)"
+    participant Disp as "core/dispatcher.py"
+    participant Pipe as "core/pipeline.py"
+    participant Paths as "paths.py"
+    participant Mood as "MoodExtractor"
+    participant Lyria as "LyriaBackend"
+    participant FX as "audio_fx.py (FFmpeg shell=False)"
+    participant Wav as "wav_utils.py"
+    participant Godot as "godot/ (importer & wiring)"
+
+    Note over Client,Godot: Flow 1 - generate_music (GenerateMusicRequest)
+    Client->>Disp: "dispatch(GenerateMusicRequest)"
+    Disp->>Pipe: "generate_music(req, ctx)"
+    Pipe->>Paths: "validate_identifier, validate_image_paths, resolve_audio_output_path"
+    Pipe->>Lyria: "generate_music_bytes(model=lyria-3.5 | lyria-3-clip-preview, v1alpha)"
+    Lyria-->>Pipe: "raw audio bytes"
+    alt "audio_format == wav and is_mp3_bytes(raw_bytes)"
+        Pipe->>FX: "decode_mp3_to_wav_bytes (lyria-3.5 MP3 -> WAV)"
+        FX-->>Pipe: "PCM WAV bytes"
+    end
+    opt "audio_format == wav"
+        Pipe->>Wav: "inspect_wav_bytes"
+        opt "crossfade_ms > 0"
+            Pipe->>FX: "crossfade_wav_loop"
+            FX-->>Pipe: "crossfaded WAV bytes"
+        end
+    end
+    Pipe->>Paths: "atomic_write_bytes(output_path, final_bytes)"
+    opt "configure_godot_import == true"
+        Pipe->>Godot: "configure_godot_import -> .import sidecar"
+    end
+    Pipe-->>Client: "GenerateMusicResult"
+
+    Note over Client,Godot: Flow 2 - export_stem_set (ExportStemSetRequest)
+    Client->>Disp: "dispatch(ExportStemSetRequest)"
+    Disp->>Pipe: "export_stem_set(req, ctx)"
+    Pipe->>Paths: "validate_identifier, validate_image_paths, resolve_audio_output_path"
+    opt "image_paths non-empty"
+        Pipe->>Mood: "extract_mood(validated_images)"
+        Mood-->>Pipe: "mood_descriptor"
+    end
+    loop "each layer in req.layers (staged in TemporaryDirectory)"
+        Pipe->>Lyria: "stream_realtime_pcm(models/lyria-realtime-exp)"
+        Note right of Lyria: "Live backend retired 2026-12-15 (BackendUnavailableError); --fake works offline"
+        Lyria-->>Pipe: "48kHz 16-bit stereo PCM"
+        Pipe->>Wav: "pcm_to_wav_bytes + optional normalize_wav_frames"
+        opt "crossfade_ms > 0"
+            Pipe->>FX: "crossfade_wav_loop"
+        end
+    end
+    Pipe->>Wav: "verify_stem_sync(staged_paths, raise_on_mismatch=True)"
+    Pipe->>Paths: "atomic_write_bytes(all layer targets)"
+    Pipe->>Wav: "verify_stem_sync(final_stem_paths)"
+    opt "wire_godot == true"
+        Pipe->>Godot: "wire_godot_project (Music bus, audio_manager.gd, .import)"
+    end
+    Pipe-->>Client: "ExportStemSetResult"

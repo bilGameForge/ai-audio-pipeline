@@ -1,0 +1,74 @@
+flowchart TD
+    subgraph Surfaces["Client Surfaces"]
+        PyAPI["Python API (dispatch / dispatch_sync)"]
+        CLI["CLI (ai-audio)"]
+        MCP["MCP Stdio Server (lyria-mcp / google-lyria)"]
+    end
+
+    subgraph Core["Core Orchestration and Safety"]
+        Disp["core/dispatcher.py (COMMAND_REGISTRY)"]
+        Pipe["core/pipeline.py (PipelineContext)"]
+        Paths["paths.py (resolve_project_path, atomic_write_bytes)"]
+        Err["errors.py (EXIT_CODES, redact_secrets)"]
+        Wav["wav_utils.py (inspect_wav_bytes, normalize_wav_frames, verify_stem_sync)"]
+        FX["audio_fx.py (SubprocessFFmpegRunner shell=False)"]
+        GodotMod["godot/ (importer.py, bus_layout.py, templates.py, wiring.py)"]
+    end
+
+    subgraph Backends["Backend Abstractions and Implementations"]
+        LyriaProto["LyriaBackend (GoogleGenAILyriaBackend, FakeLyriaBackend)"]
+        MoodProto["MoodExtractor (GoogleGenAIMoodExtractor, FakeMoodExtractor)"]
+        PlayProto["LiveAudioPlayer (NullLiveAudioPlayer, RecordingLiveAudioPlayer)"]
+    end
+
+    subgraph External["Google GenAI v1alpha API"]
+        Lyria35["lyria-3.5 (BGM/Stinger WAV, MP3->FFmpeg WAV decode)"]
+        LyriaClip["lyria-3-clip-preview (Loop MP3, <= 30s)"]
+        LyriaRT["models/lyria-realtime-exp (BidiGenerateMusic) - RETIRED 2026-12-15 / DISABLED"]
+    end
+
+    subgraph Storage["Godot Project Storage (<project_root>)"]
+        MusicDir["assets/audio/music/ (bgm_*_full.wav, loop_*.mp3)"]
+        SfxDir["assets/audio/sfx/ (stinger_*.wav)"]
+        StemsDir["assets/audio/stems/<track_id>/ (<track_id>_<layer>.wav)"]
+        GodotCfg["default_bus_layout.tres, autoload/audio_manager.gd, project.godot, .import"]
+        Rules["AGENTS.md / CLAUDE.md / .cursorrules"]
+    end
+
+    PyAPI --> Disp
+    CLI --> Disp
+    MCP --> Disp
+    Disp --> Pipe
+    Disp --> GodotMod
+
+    Pipe --> Paths
+    Pipe --> Err
+    Pipe --> Wav
+    Pipe --> FX
+    Pipe --> GodotMod
+    Pipe --> LyriaProto
+    Pipe --> MoodProto
+    Pipe --> PlayProto
+
+    LyriaProto -->|"v1alpha generate_content"| Lyria35
+    LyriaProto -->|"v1alpha generate_content"| LyriaClip
+    LyriaProto -.->|"DISABLED in live; --fake works offline"| LyriaRT
+    MoodProto -->|"v1alpha"| Lyria35
+
+    Paths --> MusicDir
+    Paths --> SfxDir
+    Paths --> StemsDir
+    GodotMod --> GodotCfg
+    GodotMod --> Rules
+
+    classDef client fill:#dae8fc,stroke:#6c8ebf,color:#000000
+    classDef core fill:#d5e8d4,stroke:#82b366,color:#000000
+    classDef backend fill:#e1d5e7,stroke:#9673a6,color:#000000
+    classDef storage fill:#ffe6cc,stroke:#d79b00,color:#000000
+    classDef retired fill:#f8cecc,stroke:#b85450,stroke-dasharray:5 5,color:#000000
+
+    class PyAPI,CLI,MCP client
+    class Disp,Pipe,Paths,Err,Wav,FX,GodotMod core
+    class LyriaProto,MoodProto,PlayProto,Lyria35,LyriaClip backend
+    class MusicDir,SfxDir,StemsDir,GodotCfg,Rules storage
+    class LyriaRT retired

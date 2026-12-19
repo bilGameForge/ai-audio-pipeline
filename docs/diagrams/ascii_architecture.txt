@@ -1,0 +1,110 @@
+====================================================================================================
+PANEL 1: SYSTEM ARCHITECTURE
+====================================================================================================
+
++--------------------------+   +--------------------------+   +------------------------------------+
+| Python API               |   | CLI                      |   | MCP Stdio Server                   |
+| dispatch / dispatch_sync |   | ai-audio                 |   | lyria-mcp (google-lyria)           |
++------------+-------------+   +------------+-------------+   +-----------------+------------------+
+             |                              |                                   |
+             +------------------------------+-----------------------------------+
+                                            |
+                                            v
++--------------------------------------------------------------------------------------------------+
+| CORE ORCHESTRATION & SAFETY                                                                      |
+|                                                                                                  |
+|  +------------------------+     +------------------------+     +------------------------------+  |
+|  | core/dispatcher.py     |---->| core/pipeline.py       |---->| paths.py & errors.py         |  |
+|  | COMMAND_REGISTRY       |     | generate_music         |     | resolve_project_path         |  |
+|  | dispatch / _sync       |     | stream_realtime_music  |     | atomic_write_bytes / _text   |  |
+|  +------------------------+     | export_stem_set        |     | redact_secrets / EXIT_CODES  |  |
+|                                 | verify_stem_sync_cmd   |     +------------------------------+  |
+|  +------------------------+     | crossfade_loop_cmd     |     +------------------------------+  |
+|  | wav_utils.py           |<----|                        |---->| audio_fx.py                  |  |
+|  | inspect_wav_bytes      |     +-----------+------------+     | SubprocessFFmpegRunner       |  |
+|  | normalize_wav_frames   |                 |                  | (FFmpeg shell=False)         |  |
+|  | verify_stem_sync       |                 |                  | decode_mp3_to_wav_bytes      |  |
+|  +------------------------+                 |                  | crossfade_wav_loop           |  |
+|                                             |                  +------------------------------+  |
+|                                             v                                                    |
+|  +--------------------------------------------------------------------------------------------+  |
+|  | godot/ : importer.py | bus_layout.py | templates.py | wiring.py                            |  |
+|  +--------------------------------------------------------------------------------------------+  |
++---------------------------------------------+----------------------------------------------------+
+                                              |
+             +--------------------------------+---------------------------------+
+             |                                |                                 |
+             v                                v                                 v
++--------------------------+   +------------------------------+   +--------------------------------+
+| LyriaBackend             |   | MoodExtractor                |   | LiveAudioPlayer                |
+| * GoogleGenAILyriaBackend|   | * GoogleGenAIMoodExtractor   |   | * NullLiveAudioPlayer          |
+| * FakeLyriaBackend       |   | * FakeMoodExtractor          |   | * RecordingLiveAudioPlayer     |
++------------+-------------+   +------------------------------+   +--------------------------------+
+             |
+             +---------------------------------------------+
+             |                                             |
+             v                                             v
++-----------------------------------------+   +----------------------------------------------------+
+| ACTIVE: Google GenAI v1alpha            |   | RETIRED / DISABLED (2026-12-15)                    |
+| * lyria-3.5 (BGM/Stinger WAV)           |   | * models/lyria-realtime-exp (BidiGenerateMusic)    |
+| * lyria-3-clip-preview (Loop MP3 <=30s) |   | * Raises BackendUnavailableError in live backend   |
++-----------------------------------------+   | * Offline stems work via --fake / FakeLyriaBackend |
+                                              +----------------------------------------------------+
+
+====================================================================================================
+PANEL 2: GENERATE / STEM FLOW
+====================================================================================================
+
+[A] generate_music (GenerateMusicRequest)
+-----------------------------------------
+  validate_identifier + validate_music_routing + validate_image_paths + _ensure_can_write
+       |
+       v
+  LyriaBackend.generate_music_bytes (lyria-3.5 or lyria-3-clip-preview on v1alpha)
+       |
+       +---> [if audio_format == "wav" and is_mp3_bytes] ---> decode_mp3_to_wav_bytes (FFmpeg)
+       |
+       v
+  _process_wav_bytes (inspect_wav_bytes + optional crossfade_wav_loop) -> atomic_write_bytes
+       |
+       +---> [if configure_godot_import] ---> godot/importer.py (.import sidecar)
+
+[B] export_stem_set (ExportStemSetRequest)
+------------------------------------------
+  validate_identifier + validate_image_paths + _ensure_can_write
+       |
+       +---> [if image_paths] ---> MoodExtractor.extract_mood -> mood_descriptor
+       |
+       v
+  TempDir staging loop (per layer in drums, bass, melody, ambient):
+       |  stream_realtime_pcm (FakeLyriaBackend offline | live retired -> BackendUnavailableError)
+       |  -> pcm_to_wav_bytes (48kHz, 2ch, 16-bit) -> [optional play_live]
+       |  -> _process_wav_bytes -> [if normalize_frames] normalize_wav_frames -> staged .wav
+       v
+  verify_stem_sync (staged) -> atomic_write_bytes (all layers) -> verify_stem_sync (final)
+       |
+       +---> [if wire_godot] ---> godot/wiring.py (Music bus + AudioManager + .import)
+
+====================================================================================================
+PANEL 3: GODOT PROJECT STORAGE LAYOUT
+====================================================================================================
+
+<project_root>/                              (strictly confined by paths.resolve_project_path)
+  +-- project.godot                          ([autoload] AudioManager -> autoload/audio_manager.gd)
+  +-- default_bus_layout.tres                (ensures "Music" bus via godot/bus_layout.py)
+  +-- AGENTS.md | CLAUDE.md | .cursorrules   (exported via godot/templates.py)
+  +-- autoload/
+  |     +-- audio_manager.gd                 (Godot 4 AudioStreamPlayer / stem controller)
+  +-- assets/
+        +-- audio/
+              +-- music/
+              |     +-- bgm_<name>_full.wav  (+ .import sidecar, loop=true)
+              |     +-- loop_<name>.mp3      (+ .import sidecar, loop=true)
+              +-- sfx/
+              |     +-- stinger_<name>.wav   (+ .import sidecar, loop=false)
+              +-- stems/
+                    +-- <track_id>/
+                          +-- <track_id>_drums.wav    (+ .import sidecar, loop=true)
+                          +-- <track_id>_bass.wav     (+ .import sidecar, loop=true)
+                          +-- <track_id>_melody.wav   (+ .import sidecar, loop=true)
+                          +-- <track_id>_ambient.wav  (+ .import sidecar, loop=true)
