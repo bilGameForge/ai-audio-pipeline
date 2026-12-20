@@ -45,3 +45,7 @@ scripts/verify.sh
 .venv/bin/ruff check .
 .venv/bin/mypy src tests
 ```
+
+## Keep the Game Factory Handbook current
+
+This repo is part of the Game Factory ecosystem, documented in the [Game Factory Handbook](https://github.com/bsommers/game-factory-handbook). When you change this repo's **purpose, CLI or entry points, status (for example released, published, renamed, made private), or its integration with other ecosystem repos**, update this repo's page in the handbook (`handbook/02-repos/<repo-id>.md`) and its entry in `catalog/repos.json`, in the same working session, and note it in your checkpoint. If you cannot edit the handbook from here, write the needed change in your checkpoint or hand-off under "Handbook update needed" so the orchestrator applies it. New repos: add a catalog entry, a page, and the README backlink (see the handbook's `docs/BACKLINK.md`). Never put secrets, build-host names or home-directory paths in handbook pages.

@@ -11,6 +11,8 @@
 
 Automated game audio generation, frame-locked stem verification, FFmpeg loop-boundary crossfading, and non-destructive Godot 4 project wiring powered by Google Lyria (`lyria-3.5`, `lyria-3-clip-preview`) and exposed uniformly via Python, CLI (`ai-audio`), and the `google-lyria` MCP stdio server (`lyria-mcp`).
 
+> **Part of the Game Factory ecosystem** — see the [Game Factory Handbook](https://github.com/bsommers/game-factory-handbook) for how this repo fits with the others ([this repo's page](https://github.com/bsommers/game-factory-handbook/blob/HEAD/handbook/02-repos/ai-audio-pipeline.md)).
+
 > [!WARNING]
 > **Realtime Backend Notice (`models/lyria-realtime-exp` Retired 2026-12-15):**
 > Google retired `models/lyria-realtime-exp` (`BidiGenerateMusic` / `aio.live.music.connect`) on 2026-12-15. Live `stream-realtime` and live `export-stems` calls are **disabled** in [`GoogleGenAILyriaBackend.stream_realtime_pcm`](src/ai_audio_pipeline/backends/google_genai.py) and raise `BACKEND_UNAVAILABLE` (exit code `4`) until a replacement backend is selected. Offline `--fake` / `AI_AUDIO_BACKEND=fake` workflows and all 9 CLI/MCP commands remain fully operational for deterministic testing and Godot wiring.
