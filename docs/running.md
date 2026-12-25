@@ -8,8 +8,21 @@ Complete operational reference for installing, authenticating, invoking, and aut
 |---|---|---|
 | Python | `>=3.11` | Verified on Python 3.13 via `uv` |
 | `uv` | Current CLI | Virtualenv & editable dependency install |
-| `ffmpeg` | On `PATH` | Required for `lyria-3.5` MP3-to-WAV decode (`decode_mp3_to_wav_bytes`) and `crossfade-loop` / `--crossfade-ms` |
+| `ffmpeg` | On `PATH` or in a standard macOS Homebrew location | Required for `lyria-3.5` MP3-to-WAV decode (`decode_mp3_to_wav_bytes`) and `crossfade-loop` / `--crossfade-ms` |
 | Google GenAI API Key | Optional (live mode only) | Not required when running with `--fake` or `AI_AUDIO_BACKEND=fake` |
+
+## macOS setup
+
+With Homebrew installed, run `brew install uv ffmpeg` and check `ffmpeg -version`.
+The CLI and MCP server prefer the first `ffmpeg` on `PATH`. Desktop apps may start
+with a shorter search path, so on macOS the runner also checks `/opt/homebrew/bin`
+and `/usr/local/bin`, in that order. For a custom installation, add its bin directory
+to the MCP client's environment. Use the absolute path to `.venv/bin/lyria-mcp`
+as the server command.
+
+The fake backend can export stems without FFmpeg when the crossfade is zero.
+Tests that invoke FFmpeg skip when it is missing. Run `.venv/bin/pytest -q -rs`
+to see skips and install FFmpeg for full coverage.
 
 ## Installation
 
