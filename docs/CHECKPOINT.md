@@ -7,13 +7,13 @@ depends: []
 # Checkpoint — ai-audio-pipeline Status
 
 **Timestamp:** 2026-12-19T14:06:00-05:00  
-**Branch / Remote:** `main` → `origin` (`https://github.com/bsommers/ai-audio-pipeline`)  
+**Branch / Remote:** `main` → `origin` (`https://github.com/bilGameForge/ai-audio-pipeline`)<br>
 **Release Tag:** `v0.1.0`  
 **Plan:** [`docs/plans/01-ai-audio-pipeline-plan.md`](plans/01-ai-audio-pipeline-plan.md)  
 **Source Spec:** [`spec/01-build-spec.md`](../spec/01-build-spec.md)
 
 ## Status
-All 7 tasks (Waves 0–4) implemented, live-verified against active Google GenAI models (`lyria-3.5`, `lyria-3-clip-preview`), documented with diagrams and brand assets, committed cleanly, pushed to public GitHub repository `bsommers/ai-audio-pipeline`, and released as `v0.1.0`. Live `models/lyria-realtime-exp` streaming remains **disabled** (commented out with fail-fast `BackendUnavailableError`).
+All 7 tasks (Waves 0–4) implemented, live-verified against active Google GenAI models (`lyria-3.5`, `lyria-3-clip-preview`), documented with diagrams and brand assets, committed cleanly, pushed to public GitHub repository `bilGameForge/ai-audio-pipeline`, and released as `v0.1.0`. Live `models/lyria-realtime-exp` streaming remains **disabled** (commented out with fail-fast `BackendUnavailableError`).
 
 ## Commits & Release (`v0.1.0`)
 - `7250ac2` `fix(lyria): disable retired lyria-realtime-exp streaming backend`

@@ -4,14 +4,14 @@
 
 # ai-audio-pipeline
 
+> **Bootstrap first.** Before using Game Factory tools in any game, read the [Game Factory Handbook](https://github.com/bilGameForge/game-factory-handbook#readme) and its [agent instructions](https://github.com/bilGameForge/game-factory-handbook/blob/main/AGENTS.md). Use its catalog to select tools, then follow the local setup instructions.
+
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![Godot 4](https://img.shields.io/badge/Godot-4.x-478CBF?logo=godotengine&logoColor=white)](docs/godot-integration.md)
 [![MCP](https://img.shields.io/badge/MCP-google--lyria-111827)](docs/running.md#mcp-stdio-server)
 [![Offline Gate](https://img.shields.io/badge/offline%20gate-8%20tiers%20%2F%20--fake-16A34A)](scripts/verify.sh)
 
 Automated game audio generation, frame-locked stem verification, FFmpeg loop-boundary crossfading, and non-destructive Godot 4 project wiring powered by Google Lyria (`lyria-3.5`, `lyria-3-clip-preview`) and exposed uniformly via Python, CLI (`ai-audio`), and the `google-lyria` MCP stdio server (`lyria-mcp`).
-
-> **Part of the Game Factory ecosystem** — see the [Game Factory Handbook](https://github.com/bsommers/game-factory-handbook) for how this repo fits with the others ([this repo's page](https://github.com/bsommers/game-factory-handbook/blob/HEAD/handbook/02-repos/ai-audio-pipeline.md)).
 
 > [!WARNING]
 > **Realtime Backend Notice (`models/lyria-realtime-exp` Retired 2026-12-15):**
@@ -63,6 +63,10 @@ flowchart LR
 ```
 
 ## Quickstart
+
+On macOS with Homebrew, run `brew install uv ffmpeg` first. FFmpeg handles MP3 decoding
+and crossfades. You can run the offline stem example below with just uv.
+See [macOS setup](docs/running.md#macos-setup) for desktop MCP clients and test requirements.
 
 ```bash
 uv venv --python 3.13 .venv
