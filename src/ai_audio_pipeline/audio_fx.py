@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import io
+import shutil
 import subprocess
+import sys
 import tempfile
 import wave
 from pathlib import Path
@@ -95,11 +97,19 @@ def validate_crossfade_ms(crossfade_ms: int, duration_seconds: float) -> None:
         )
 
 
+def find_ffmpeg() -> str | None:
+    """Prefer PATH, then check Homebrew for macOS apps launched outside a shell."""
+    binary = shutil.which("ffmpeg")
+    if binary is None and sys.platform == "darwin":
+        binary = shutil.which("ffmpeg", path="/opt/homebrew/bin:/usr/local/bin")
+    return binary
+
+
 class SubprocessFFmpegRunner:
     """FFmpegRunner backed by subprocess.run with shell=False."""
 
-    def __init__(self, binary: str = "ffmpeg") -> None:
-        self.binary = binary
+    def __init__(self, binary: str | None = None) -> None:
+        self.binary = binary if binary is not None else (find_ffmpeg() or "ffmpeg")
 
     def run(self, argv: list[str], timeout_seconds: float) -> tuple[int, str, str]:
         """Execute FFmpeg argv without shell expansion."""
@@ -118,7 +128,12 @@ class SubprocessFFmpegRunner:
                 check=False,
             )
         except FileNotFoundError as exc:
-            raise CrossfadeError("ffmpeg binary not found") from exc
+            hint = "Install FFmpeg and add it to PATH."
+            if sys.platform == "darwin":
+                hint = "Install FFmpeg with 'brew install ffmpeg' or add it to PATH."
+            raise CrossfadeError(f"ffmpeg binary not found ({cmd[0]}). {hint}") from exc
+        except PermissionError as exc:
+            raise CrossfadeError(f"Cannot execute ffmpeg binary ({cmd[0]})") from exc
         except subprocess.TimeoutExpired as exc:
             raise CrossfadeError("ffmpeg timed out") from exc
         return proc.returncode, proc.stdout, proc.stderr

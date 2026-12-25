@@ -62,6 +62,10 @@ flowchart LR
 
 ## Quickstart
 
+On macOS with Homebrew, run `brew install uv ffmpeg` first. FFmpeg handles MP3 decoding
+and crossfades. You can run the offline stem example below with just uv.
+See [macOS setup](docs/running.md#macos-setup) for desktop MCP clients and test requirements.
+
 ```bash
 uv venv --python 3.13 .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
