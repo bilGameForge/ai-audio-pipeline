@@ -15,6 +15,16 @@ Automated game audio generation, frame-locked stem verification, FFmpeg loop-bou
 > **Realtime Backend Notice (`models/lyria-realtime-exp` Retired 2026-12-15):**
 > Google retired `models/lyria-realtime-exp` (`BidiGenerateMusic` / `aio.live.music.connect`) on 2026-12-15. Live `stream-realtime` and live `export-stems` calls are **disabled** in [`GoogleGenAILyriaBackend.stream_realtime_pcm`](src/ai_audio_pipeline/backends/google_genai.py) and raise `BACKEND_UNAVAILABLE` (exit code `4`) until a replacement backend is selected. Offline `--fake` / `AI_AUDIO_BACKEND=fake` workflows and all 9 CLI/MCP commands remain fully operational for deterministic testing and Godot wiring.
 
+<!-- game-skills:start -->
+## Game skills: everything stays coordinated
+
+This applies to people and AI agents alike. Skills for this game factory live in [game-skills](https://github.com/bsommers/game-skills). Planned skill: `godot-adaptive-music`.
+
+When you change a command, flag, format, paid behaviour or workflow here, update the skills that describe it in [game-skills](https://github.com/bsommers/game-skills) and this repo's [handbook](https://github.com/bsommers/game-factory-handbook) page in the same working session. If you cannot, write "game-skills update needed" or "Handbook update needed" in your pull request or checkpoint.
+
+Check the [skill catalog](https://github.com/bsommers/game-skills/blob/HEAD/docs/CATALOG.md) before writing a new skill. New game skills go in game-skills, not here.
+<!-- game-skills:end -->
+
 ## Features
 
 - **Single Core Dispatcher:** All 9 capabilities live once in [`dispatch`](src/ai_audio_pipeline/core/dispatcher.py) and share typed Pydantic contracts across Python, CLI (`ai-audio`), and MCP (`lyria-mcp`).
