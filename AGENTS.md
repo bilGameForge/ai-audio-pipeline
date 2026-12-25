@@ -45,3 +45,25 @@ scripts/verify.sh
 .venv/bin/ruff check .
 .venv/bin/mypy src tests
 ```
+
+
+<!-- game-factory-handbook:start -->
+## Game toolchain
+
+Use the [handbook bootstrap](https://github.com/bsommers/game-factory-handbook/tree/HEAD/bootstrap) to find related tools.
+From the workspace containing both checkouts, run
+`python3 game-factory-handbook/bootstrap/bootstrap.py status --repo ai-audio-pipeline`.
+Run the commands below inside `ai-audio-pipeline`. Preserve local project instructions.
+
+### Test music integration with Godot 4
+
+Use Python 3.11+ and follow this checkout's installation instructions. Inspect the offline stem workflow before choosing a project to modify.
+
+```sh
+.venv/bin/ai-audio --fake export-stems --help
+```
+
+Read [the Godot guide](docs/godot-integration.md) before wiring a project created by `game-factory`. Use `verify-sync` to check stem alignment and `crossfade-loop` with FFmpeg to smooth WAV loops. Plan separate sound effects in `audio-build-subsys`.
+
+Agents should use a scratch project for fake exports. They can write audio, imports and project configuration even with `--fake`. Review changes before integrating them. Live stem export and realtime streaming are disabled in this version.
+<!-- game-factory-handbook:end -->
