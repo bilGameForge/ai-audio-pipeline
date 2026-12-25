@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **Bootstrap first.** Before using Game Factory tools in any game, read the [Game Factory Handbook](https://github.com/bilGameForge/game-factory-handbook#readme) and its [agent instructions](https://github.com/bilGameForge/game-factory-handbook/blob/main/AGENTS.md). Use its catalog to select tools, then follow the local setup instructions.
+
 ## Engineering skills
 This repo uses `swe-skills-2` (`~/.agents/skills` / `.agents/skills`, 85 skills). Start with `using-swe-skills` (`/eng <task>`) to pick 1–3 relevant skills (`planning-with-contracts`, `designing-exhaustive-test-cases`, `layered-verification-gates`, `running-agents-in-cvm`, `using-local-tool-registry`).
 
