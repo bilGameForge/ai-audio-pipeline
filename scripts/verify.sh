@@ -60,7 +60,7 @@ all_stages() {
 }
 
 stage_tier() {
-  all_stages | awk -F'\t' -v s="$1" '$1==s{print $2; exit}'
+  all_stages | awk -F'\t' -v s="$1" '$1==s{print $2}'
 }
 
 run_stage() {
@@ -80,10 +80,20 @@ run_stage() {
   run_tool pytest "$@"
 }
 
+xml_escape() {
+  local s="$1"
+  s="${s//&/&amp;}"
+  s="${s//</&lt;}"
+  s="${s//>/&gt;}"
+  s="${s//\"/&quot;}"
+  printf '%s' "$s"
+}
+
 line() {
   [ -f "$OUT/summary.tsv" ] || { echo "NORUN"; return; }
+  if [ ! -s "$OUT/summary.tsv" ]; then echo "FAIL 0/0 empty-summary"; return 1; fi
   local n p f secs
-  n=$(awk 'END {print NR}' "$OUT/summary.tsv"); f=$(grep -c $'\tFAIL\t' "$OUT/summary.tsv"); p=$((n-f))
+  n=$(awk 'END {print NR}' "$OUT/summary.tsv"); f=$(grep -c $'\tFAIL\t' "$OUT/summary.tsv" || true); p=$((n-f))
   secs=$(awk -F'\t' '{s+=$4} END{print s+0}' "$OUT/summary.tsv")
   if [ "$f" -eq 0 ]; then echo "PASS $p/$n ${secs}s"
   else echo "FAIL $f/$n: $(awk -F'\t' '$3=="FAIL"{printf "%s ",$1}' "$OUT/summary.tsv")-> $OUT/<stage>/fail.txt"; fi
@@ -108,16 +118,22 @@ write_reports() {
   } >"$OUT/report.md"
 
   local n f secs
-  n=$(awk 'END {print NR}' "$OUT/summary.tsv"); f=$(grep -c $'\tFAIL\t' "$OUT/summary.tsv")
+  n=$(awk 'END {print NR}' "$OUT/summary.tsv"); f=$(grep -c $'\tFAIL\t' "$OUT/summary.tsv" || true)
   secs=$(awk -F'\t' '{s+=$4} END{print s+0}' "$OUT/summary.tsv")
   {
     echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
     echo "<testsuites tests=\"$n\" failures=\"$f\" time=\"$secs\">"
     echo "  <testsuite name=\"verify\" tests=\"$n\" failures=\"$f\" time=\"$secs\">"
     while IFS=$'\t' read -r stg tr st sc; do
-      echo "    <testcase name=\"$stg\" classname=\"$tr\" time=\"$sc\">"
+      local esc_stg esc_tr
+      esc_stg=$(xml_escape "$stg")
+      esc_tr=$(xml_escape "$tr")
+      echo "    <testcase name=\"$esc_stg\" classname=\"$esc_tr\" time=\"$sc\">"
       if [ "$st" = "FAIL" ]; then
-        echo "      <failure message=\"stage $stg failed\"><![CDATA[$(cat "$OUT/${stg//:/_}/fail.txt" 2>/dev/null)]]></failure>"
+        local body
+        body=$(cat "$OUT/${stg//:/_}/fail.txt" 2>/dev/null || true)
+        body="${body//]]>/]]]]><![CDATA[>}"
+        echo "      <failure message=\"stage $esc_stg failed\"><![CDATA[$body]]></failure>"
       fi
       echo "    </testcase>"
     done <"$OUT/summary.tsv"
@@ -171,6 +187,7 @@ for s in "${stages[@]}"; do
   if run_stage "$s" "$match_pat" >"$d/log" 2>&1; then st=PASS; else st=FAIL; fi
   echo "$st" >"$d/status"
   if [ "$st" = FAIL ]; then
+    if [ "$s" = perf:test_pipeline_budgets ]; then tail -n 25 "$d/log" >&2; fi
     { grep -E '^(error|warning|FAIL|FAILED|E   )(\[|:| )|AssertionError|error:' "$d/log" || tail -n 25 "$d/log"; } \
       | awk '!seen[$0]++' | head -40 >"$d/fail.txt"
   fi
