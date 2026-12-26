@@ -39,8 +39,9 @@ def _synthesize_stereo_pcm(seed_key: str, sample_rate: int, frame_count: int) ->
         t = idx / float(sample_rate)
         left = int(amplitude * math.sin(two_pi_f * t))
         right = int(amplitude * math.sin(two_pi_f * t + phase_offset))
-        samples.append(max(-32767, min(32767, left)))
-        samples.append(max(-32767, min(32767, right)))
+        # Amplitude is at most 8000 + 255 * 30 = 15650, safely inside int16.
+        samples.append(left)
+        samples.append(right)
 
     cycle_bytes = struct.pack(f"<{len(samples)}h", *samples)
     total_bytes = frame_count * _BYTES_PER_FRAME

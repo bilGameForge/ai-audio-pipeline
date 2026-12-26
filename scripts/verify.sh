@@ -60,7 +60,7 @@ all_stages() {
 }
 
 stage_tier() {
-  all_stages | awk -F'\t' -v s="$1" '$1==s{print $2; exit}'
+  all_stages | awk -F'\t' -v s="$1" '$1==s{print $2}'
 }
 
 run_stage() {
@@ -187,6 +187,7 @@ for s in "${stages[@]}"; do
   if run_stage "$s" "$match_pat" >"$d/log" 2>&1; then st=PASS; else st=FAIL; fi
   echo "$st" >"$d/status"
   if [ "$st" = FAIL ]; then
+    if [ "$s" = perf:test_pipeline_budgets ]; then tail -n 25 "$d/log" >&2; fi
     { grep -E '^(error|warning|FAIL|FAILED|E   )(\[|:| )|AssertionError|error:' "$d/log" || tail -n 25 "$d/log"; } \
       | awk '!seen[$0]++' | head -40 >"$d/fail.txt"
   fi
